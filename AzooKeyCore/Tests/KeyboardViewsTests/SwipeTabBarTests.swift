@@ -36,30 +36,26 @@ final class SwipeTabBarTests: XCTestCase {
         )
     }
 
-    func test_switchableTabsExtractsMoveTabActionsInOrder() {
-        let tabs = SwipeTabBarLogic.switchableTabs(from: TabBarData.default)
+    func test_switchableTabsUsesOnlyEnabledTabsInConfiguredOrder() {
+        let setting = SwipeTabBarSetting(items: [
+            SwipeTabBarItem(tab: .system(.emoji_tab), enabled: true),
+            SwipeTabBarItem(tab: .system(.user_japanese), enabled: false),
+            SwipeTabBarItem(tab: .custom("my_custard"), enabled: true),
+            SwipeTabBarItem(tab: .system(.user_english), enabled: true),
+        ])
         XCTAssertEqual(
-            tabs,
+            SwipeTabBarLogic.switchableTabs(from: setting),
             [
                 .system(.emoji_tab),
-                .system(.user_japanese),
+                .custom("my_custard"),
                 .system(.user_english),
             ]
         )
     }
 
-    func test_switchableTabsFallsBackWhenFewerThanTwoTabs() {
-        let minimalData = TabBarData(
-            identifier: 0,
-            items: [
-                TabBarItem(label: .image("keyboard.chevron.compact.down"), pinned: true, actions: [.dismissKeyboard]),
-                TabBarItem(label: .text("あいう"), pinned: false, actions: [.moveTab(.system(.user_japanese))]),
-            ]
-        )
-        XCTAssertEqual(
-            SwipeTabBarLogic.switchableTabs(from: minimalData),
-            SwipeTabBarLogic.fallbackTabs
-        )
+    func test_adjacentTabRequiresAtLeastTwoTabs() {
+        XCTAssertNil(SwipeTabBarLogic.adjacentTab(in: [], currentIndex: 0, step: 1))
+        XCTAssertNil(SwipeTabBarLogic.adjacentTab(in: [.system(.user_japanese)], currentIndex: 0, step: 1))
     }
 
     func test_adjacentTabWrapsCircularly() {
@@ -72,5 +68,29 @@ final class SwipeTabBarTests: XCTestCase {
         XCTAssertEqual(SwipeTabBarLogic.adjacentTab(in: tabs, currentIndex: 2, step: 1), .system(.user_japanese))
         XCTAssertEqual(SwipeTabBarLogic.adjacentTab(in: tabs, currentIndex: 0, step: -1), .system(.emoji_tab))
         XCTAssertEqual(SwipeTabBarLogic.adjacentTab(in: tabs, currentIndex: nil, step: 1), .system(.user_english))
+    }
+
+    func test_swipeTabBarSettingSynchronizesCustardsAndPreservesOrder() {
+        let setting = SwipeTabBarSetting(items: [
+            SwipeTabBarItem(tab: .custom("kept_custard"), enabled: true),
+            SwipeTabBarItem(tab: .custom("deleted_custard"), enabled: true),
+            SwipeTabBarItem(tab: .system(.user_english), enabled: true),
+        ])
+        let synced = setting.synchronized(availableCustards: ["kept_custard", "new_custard"])
+
+        XCTAssertEqual(synced.items.first, SwipeTabBarItem(tab: .custom("kept_custard"), enabled: true))
+        XCTAssertEqual(synced.items[1], SwipeTabBarItem(tab: .system(.user_english), enabled: true))
+        XCTAssertFalse(synced.items.contains { $0.tab == .custom("deleted_custard") })
+        XCTAssertTrue(synced.items.contains(SwipeTabBarItem(tab: .custom("new_custard"), enabled: false)))
+    }
+
+    func test_swipeTabBarSettingCodableRoundTrip() throws {
+        let original = SwipeTabBarSetting(items: [
+            SwipeTabBarItem(tab: .system(.user_japanese), enabled: true),
+            SwipeTabBarItem(tab: .custom("custom_1"), enabled: false),
+        ])
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(SwipeTabBarSetting.self, from: data)
+        XCTAssertEqual(decoded, original)
     }
 }

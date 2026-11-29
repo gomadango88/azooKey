@@ -82,6 +82,10 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         true
     }
 
+    public static var swipeTabBarSetting: KeyboardViews.SwipeTabBarSetting {
+        SwipeTabBarSettingKey.value
+    }
+
     public static var hideResetButtonInOneHandedMode: Bool {
         HideResetButtonInOneHandedMode.value
     }

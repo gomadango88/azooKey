@@ -33,6 +33,8 @@ import Foundation
 
     /// タブバーボタンを表示する
     static var displayTabBarButton: Bool { get }
+    /// スワイプバーの上下スワイプ切り替え設定
+    static var swipeTabBarSetting: SwipeTabBarSetting { get }
     /// 反射スタイルのカーソルバーを利用する
     static var useReflectStyleCursorBar: Bool { get }
     /// カーソルバーを自動表示する（実験的機能）
@@ -51,6 +53,10 @@ enum QwertyShiftBehaviorPreference {
 }
 
 extension ApplicationSpecificKeyboardViewSettingProvider {
+    public static var swipeTabBarSetting: SwipeTabBarSetting {
+        SwipeTabBarSetting.default
+    }
+
     static var qwertyShiftBehaviorPreference: QwertyShiftBehaviorPreference {
         if #available(iOS 18, *) {
             useShiftKey ? .leftBottom : .off

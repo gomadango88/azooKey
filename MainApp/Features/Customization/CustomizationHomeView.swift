@@ -62,6 +62,10 @@ struct CustomizationHomeView: View {
                             EditingTabBarView(manager: $keyboardConfiguration.custardManager)
                         }
                         .foregroundStyle(.accentColor)
+                        NavigationLink("スワイプバーの切り替え設定") {
+                            SwipeTabBarSettingView(manager: $keyboardConfiguration.custardManager)
+                        }
+                        .foregroundStyle(.accentColor)
                     }
 
                     Section(header: Text("カスタムキー")) {

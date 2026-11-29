@@ -20,13 +20,6 @@ enum SwipeTabBarGestureAction: Equatable, Sendable {
 enum SwipeTabBarLogic {
     static let swipeThreshold: CGFloat = 18
 
-    static let fallbackTabs: [TabData] = [
-        .system(.user_japanese),
-        .system(.user_english),
-        .system(.flick_numbersymbols),
-        .system(.emoji_tab),
-    ]
-
     static func classifyGesture(translation: CGSize, threshold: CGFloat = swipeThreshold) -> SwipeTabBarGestureAction {
         let dx = translation.width
         let dy = translation.height
@@ -40,28 +33,17 @@ enum SwipeTabBarLogic {
         }
     }
 
-    static func switchableTabs(from data: TabBarData) -> [TabData] {
-        var result: [TabData] = []
-        for item in data.items {
-            for action in item.actions {
-                if case let .moveTab(tabData) = action {
-                    if case .system(.last_tab) = tabData {
-                        continue
-                    }
-                    if !result.contains(tabData) {
-                        result.append(tabData)
-                    }
-                }
+    static func switchableTabs(from setting: SwipeTabBarSetting) -> [TabData] {
+        setting.enabledTabs.filter { tab in
+            if case .system(.last_tab) = tab {
+                return false
             }
+            return true
         }
-        if result.count >= 2 {
-            return result
-        }
-        return fallbackTabs
     }
 
     static func adjacentTab(in tabs: [TabData], currentIndex: Int?, step: Int) -> TabData? {
-        guard !tabs.isEmpty else {
+        guard tabs.count >= 2 else {
             return nil
         }
         let baseIndex = currentIndex ?? 0
@@ -81,14 +63,6 @@ struct SwipeTabBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
     @State private var dragOffset: CGSize = .zero
     @State private var isDragging = false
-
-    private var tabBarData: TabBarData {
-        if let data = try? variableStates.tabManager.config.custardManager.tabbar(identifier: 0),
-           !data.items.isEmpty {
-            return data
-        }
-        return TabBarData.default
-    }
 
     private var pillWidth: CGFloat {
         isDragging ? 56 : 44
@@ -173,7 +147,7 @@ struct SwipeTabBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private func switchTab(step: Int) {
-        let tabs = SwipeTabBarLogic.switchableTabs(from: tabBarData)
+        let tabs = SwipeTabBarLogic.switchableTabs(from: Extension.SettingProvider.swipeTabBarSetting)
         let currentIndex = currentTabIndex(in: tabs)
         guard let targetTab = SwipeTabBarLogic.adjacentTab(in: tabs, currentIndex: currentIndex, step: step) else {
             return
