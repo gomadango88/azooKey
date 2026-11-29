@@ -26,11 +26,23 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         Extension.SettingProvider.displayCursorBarAutomatically
     }
 
+    private var displayTabBarButton: Bool {
+        Extension.SettingProvider.displayTabBarButton
+    }
+
     private var barHeight: CGFloat {
         Design.keyboardBarHeight(
             interfaceHeight: variableStates.interfaceSize.height,
             context: variableStates.layoutContext
         )
+    }
+
+    private var lowerBarHeight: CGFloat {
+        if displayTabBarButton {
+            max(24, barHeight + 12 - SwipeTabBar<Extension>.height)
+        } else {
+            barHeight
+        }
     }
 
     init(isResultViewExpanded: Binding<Bool>) {
@@ -49,6 +61,16 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
 
     @ViewBuilder
     private var barContent: some View {
+        VStack(spacing: 0) {
+            if displayTabBarButton {
+                SwipeTabBar<Extension>()
+            }
+            lowerBarContent
+        }
+    }
+
+    @ViewBuilder
+    private var lowerBarContent: some View {
         switch variableStates.barState {
         case .cursor:
             Group {
@@ -59,7 +81,7 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 }
             }
             // 候補のタップ範囲を広げた分で、カーソルバーまで高くならないようにしています。
-            .frame(height: barHeight)
+            .frame(height: lowerBarHeight)
             .onAppear {
                 // 表示したタイミングでdismissTaskを開始
                 self.restartCursorBarDismissTask()
@@ -76,13 +98,15 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 TabBarData.default
             }
             TabBarView<Extension>(data: tabBarData)
+                .frame(height: lowerBarHeight)
         case .none:
             switch variableStates.tabManager.tab {
             case let .existential(.special(tab)) where tab == .emoji:
                 EmojiTabResultBar<Extension>()
-                    .frame(height: barHeight)
+                    .frame(height: lowerBarHeight)
             default:
                 ResultBar<Extension>(isResultViewExpanded: $isResultViewExpanded)
+                    .frame(height: lowerBarHeight)
             }
         }
     }

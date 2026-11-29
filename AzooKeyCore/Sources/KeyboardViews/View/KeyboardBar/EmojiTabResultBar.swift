@@ -36,7 +36,6 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
 
     var body: some View {
         HStack {
-            TabBarButton<Extension>()
             if !showResults {
                 // 見た目だけ表示しておいて、実際はoverlayのボタンになっている
                 InKeyboardSearchBar(text: $searchQuery, configuration: searchBarDesign)
@@ -50,7 +49,7 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                                 ], variableStates: variableStates)
                             }
                     }
-                    .padding(.trailing, 5)
+                    .padding(.horizontal, 5)
                     .matchedGeometryEffect(id: "SearchBar", in: namespace)
             } else {
                 KeyboardBarButton<Extension>(label: .systemImage("magnifyingglass")) {

@@ -65,11 +65,6 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 }
             }
         }
-        .frame(
-            height: Design.keyboardBarHeight(
-                interfaceHeight: variableStates.interfaceSize.height,
-                context: variableStates.layoutContext
-            )
-        )
+        .frame(maxHeight: .infinity)
     }
 }

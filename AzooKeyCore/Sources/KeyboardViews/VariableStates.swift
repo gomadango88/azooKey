@@ -259,6 +259,50 @@ public final class VariableStates: ObservableObject {
         }
     }
 
+    public enum OneHandedAlignment: Equatable, Sendable {
+        case left
+        case right
+    }
+
+    @MainActor public func applyOneHandedAlignment(_ alignment: OneHandedAlignment) {
+        guard containerWidth > 0 else {
+            return
+        }
+        let baseHeight = Design.keyboardHeight(context: layoutContext)
+        let storedItem = keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: keyboardOrientation)
+        let storedHeight = keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: keyboardOrientation).height
+        let minimumWidth: CGFloat = 120
+        let defaultOneHandedWidth = max(minimumWidth, containerWidth * 0.8)
+        let targetWidth: CGFloat = if storedItem.hasUsed,
+                                      storedItem.width >= minimumWidth,
+                                      storedItem.width < containerWidth - 1 {
+            storedItem.width
+        } else {
+            defaultOneHandedWidth
+        }
+        let targetHeight = interfaceSize.height > 0
+            ? interfaceSize.height
+            : (storedHeight ?? baseHeight) * heightScaleFromKeyboardHeightSetting
+        let horizontalShift = max(0, (containerWidth - targetWidth) / 2)
+        let positionX: CGFloat = switch alignment {
+        case .left:
+            -horizontalShift
+        case .right:
+            horizontalShift
+        }
+        self.interfaceSize = CGSize(width: targetWidth, height: targetHeight)
+        self.interfacePosition = CGPoint(x: positionX, y: 0)
+        keyboardInternalSettingManager.update(\.oneHandedModeSetting) { value in
+            value.set(
+                orientation: keyboardOrientation,
+                size: self.interfaceSize,
+                position: self.interfacePosition,
+                bottomOffset: self.interfaceBottomOffset
+            )
+        }
+        self.setResizingMode(.onehanded)
+    }
+
     @MainActor public func initialize() {
         self.tabManager.initialize(variableStates: self)
     }

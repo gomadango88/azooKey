@@ -46,31 +46,22 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private var hitHeight: CGFloat {
-        Design.keyboardBarHeight(
+        let baseHeight = Design.keyboardBarHeight(
             interfaceHeight: variableStates.interfaceSize.height,
             context: variableStates.layoutContext
         ) + 12
+        return displayTabBarButton ? max(24, baseHeight - SwipeTabBar<Extension>.height) : baseHeight
     }
 
     init(isResultViewExpanded: Binding<Bool>) {
         self._isResultViewExpanded = isResultViewExpanded
     }
 
-    private var tabBarButton: some View {
-        TabBarButton<Extension>()
-            .zIndex(10)
-    }
-
     var body: some View {
         Group {
             if variableStates.resultModel.displayState == .nothing {
                 HStack {
-                    if displayTabBarButton {
-                        tabBarButton
-                        if undoButtonAction != nil {
-                            Spacer()
-                        }
-                    }
+                    Spacer(minLength: 0)
                 }
                 .overlay {
                     if let undoButtonAction {
@@ -104,10 +95,6 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 }
             } else {
                 HStack {
-                    if variableStates.resultModel.displayState == .predictions && displayTabBarButton {
-                        tabBarButton
-                        Spacer()
-                    }
                     ScrollView(.horizontal, showsIndicators: false) {
                         ScrollViewReader {scrollViewProxy in
                             LazyHStack(spacing: 0) {
