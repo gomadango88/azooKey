@@ -12,8 +12,62 @@ import SwiftUtils
 
 public enum SharedStore {
     @MainActor public static let userDefaults = UserDefaults(suiteName: Self.appGroupKey)!
-    public static let bundleName = "DevEn3.azooKey.keyboard"
-    public static let appGroupKey = "group.com.azooKey.keyboard"
+    private static let defaultAppGroupKey = "group.com.azooKey.keyboard"
+
+    public static let bundleName: String = {
+        guard let bundleID = Bundle.main.bundleIdentifier, !bundleID.isEmpty else {
+            return "DevEn3.azooKey.keyboard"
+        }
+        if bundleID.hasSuffix(".keyboard") {
+            return bundleID
+        }
+        return "\(bundleID).keyboard"
+    }()
+
+    public static let appGroupKey: String = resolveAppGroupKey()
+
+    private static func resolveAppGroupKey() -> String {
+        let fileManager = FileManager.default
+        if fileManager.containerURL(forSecurityApplicationGroupIdentifier: defaultAppGroupKey) != nil {
+            return defaultAppGroupKey
+        }
+        for groupID in appGroupsFromProvisioningProfile() {
+            if fileManager.containerURL(forSecurityApplicationGroupIdentifier: groupID) != nil {
+                return groupID
+            }
+        }
+        if let bundleID = Bundle.main.bundleIdentifier, !bundleID.isEmpty {
+            let mainBundleID = bundleID.hasSuffix(".keyboard")
+                ? String(bundleID.dropLast(".keyboard".count))
+                : bundleID
+            var candidates = ["group.\(mainBundleID)"]
+            if let lastComponent = mainBundleID.split(separator: ".").last {
+                candidates.append("\(defaultAppGroupKey).\(lastComponent)")
+            }
+            for candidate in candidates {
+                if fileManager.containerURL(forSecurityApplicationGroupIdentifier: candidate) != nil {
+                    return candidate
+                }
+            }
+        }
+        return defaultAppGroupKey
+    }
+
+    private static func appGroupsFromProvisioningProfile() -> [String] {
+        guard let profileURL = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: profileURL),
+              let startRange = data.range(of: Data("<?xml".utf8)),
+              let endRange = data.range(of: Data("</plist>".utf8), in: startRange.lowerBound..<data.endIndex) else {
+            return []
+        }
+        let plistData = data[startRange.lowerBound..<endRange.upperBound]
+        guard let plist = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any],
+              let groups = entitlements["com.apple.security.application-groups"] as? [String] else {
+            return []
+        }
+        return groups
+    }
 
     private static var appVersionString: String? {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
